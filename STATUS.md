@@ -60,6 +60,19 @@ Newest first. Entries from Oct 6 to Oct 9, 2026 and the "Earlier releases" secti
 
 ---
 
+## 2026-12-01 · www → bare domain redirect (Joel, Cloudflare dashboard) · **production**, no code change
+
+- **Done by Joel in Cloudflare** (Rules → Redirect Rule "www to root"): host `www.knuckleballonline.com` → 301 to
+  `concat("https://knuckleballonline.com", http.request.uri.path)`, query string preserved. Before, www served the
+  whole site at 200 (a duplicate of the bare domain).
+- **Checked (curl):** `https://www.…/` → `https://knuckleballonline.com/`; `…/report.html?r=…` and `…/join.html?c=…&x=1`
+  keep their query; `http://www.…/help?a=b` → `https://knuckleballonline.com/help?a=b` in one hop; the bare domain's
+  pages (/, /login, /bullpen-tracker, /report, /sw.js) still 200. The first save dropped the query string ("Preserve
+  query string" unticked); fixed the same day.
+- Closes the optional item in the Search Console entry below.
+
+---
+
 ## 2026-12-01 · Search Console "Page with redirect" (Joel) · **production** (PR #170, merge `3e28d9e`), branch `seo-canonical-urls`, cache `kb-shell-v382`
 
 - **Google's email (Dec 1):** "New reason preventing your pages from being indexed: Page with redirect."

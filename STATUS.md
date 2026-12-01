@@ -60,6 +60,23 @@ Newest first. Entries from Oct 6 to Oct 9, 2026 and the "Earlier releases" secti
 
 ---
 
+## 2026-12-01 · App Store badge on the landing page (Joel) · **production** (PR #168, merge `4ef8d2f`), branch `landing-app-store-badge`, cache `kb-shell-v381`
+
+- **Why:** the iPhone / iPad app (1.0, build 34101) has been live on the App Store since Nov 19
+  (https://apps.apple.com/app/knuckleball/id6833655625); the site didn't link to it.
+- **Built:** Apple's black "Download on the App Store" badge, unaltered and self-hosted (`media/app-store-badge.svg`,
+  from developer.apple.com), under the hero's buttons and under the closing band's "Start charting free", 48px tall.
+  It links to the App Store page. `scripts/build-site.sh` lists it. The iPhone app never shows the landing page (only
+  its opening film), so the badge isn't seen in the app.
+- **Checked:** headless Chrome at 390 × 844 and 1440 × 900 (both badges 144 × 48, nothing overlapping); the site
+  build on a clean copy (122 files); the pre-push checks. **On production (Dec 1, Joel):** merged; the live site
+  serves `kb-shell-v381`, the badge file and both badges.
+- No database, function or report change.
+- **App side, same days (app repo STATUS.md):** 1.0.1 (build 38000: iPhone portrait lock, V1 screenshots, the new
+  Header and Search Results artwork) was submitted to App Review on Nov 30.
+
+---
+
 ## 2026-11-25 · Ball-in-play shading on iPad Safari (Joel) · **production** (PR #166), branch `g5-shade-ipad`, cache `kb-shell-v380`
 
 - **Joel's screenshots (iPad Safari):** the Outfield and Foul shading stopped at the sides of the field's box square

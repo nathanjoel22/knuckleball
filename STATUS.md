@@ -60,6 +60,24 @@ Newest first. Entries from Oct 6 to Oct 9, 2026 and the "Earlier releases" secti
 
 ---
 
+## 2026-12-01 · Search Console "Page with redirect" (Joel) · **production** (PR #170, merge `3e28d9e`), branch `seo-canonical-urls`, cache `kb-shell-v382`
+
+- **Google's email (Dec 1):** "New reason preventing your pages from being indexed: Page with redirect."
+- **Cause:** Cloudflare Pages (now serving the site) redirects every `.html` address to the same address without it
+  (`/help.html` → `/help`, 308). `sitemap.xml` and the canonical tags on help / privacy / terms still named the `.html`
+  addresses.
+- **Fix:** the sitemap and the three canonical tags name `/help`, `/privacy`, `/terms`. Head tag only on privacy.html /
+  terms.html: no policy text changed. `sw.js` → v382 (the pages are precached).
+- **Checked:** the three addresses return 200 with no redirect; the site build on a clean copy (122 files). **On
+  production (Dec 1, Joel):** merged; the live sitemap and tags are the new ones, `kb-shell-v382`.
+- **Normal, left as is:** `http://` → `https://` (301) shows under the same reason.
+- **Open:**
+  - Joel: Search Console → Sitemaps → resubmit; Pages → "Page with redirect" → Validate fix.
+  - Optional: a Cloudflare redirect rule `www.knuckleballonline.com` → `knuckleballonline.com`. www serves the
+    site at 200 today; the canonical tags already point Google at the bare domain.
+
+---
+
 ## 2026-12-01 · App Store badge on the landing page (Joel) · **production** (PR #168, merge `4ef8d2f`), branch `landing-app-store-badge`, cache `kb-shell-v381`
 
 - **Why:** the iPhone / iPad app (1.0, build 34101) has been live on the App Store since Nov 19

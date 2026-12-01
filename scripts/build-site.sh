@@ -49,7 +49,7 @@ FILES=(
   splash/splash-2796x1290.png splash/splash-2868x1320.png splash/splash-750x1334.png splash/splash-828x1792.png
   # the landing page's film and screenshots
   media/hero-1080p.mp4 media/hero-1080p.webm media/hero-4x5.mp4 media/hero-4x5.webm
-  media/hero-poster.jpg media/hero-poster-4x5.jpg media/hero-still.jpg media/hero-still-4x5.jpg
+  media/hero-poster.jpg media/hero-poster-4x5.jpg media/hero-still.jpg media/hero-still-4x5.jpg media/app-store-badge.svg
   media/shots/app-history.png media/shots/app-home.png media/shots/app-live.png media/shots/app-target.png
   media/shots/rep-bb.png media/shots/rep-sb.png media/shots/rep-loctypes.png media/shots/rep-loctypes-m.png
   media/shots/rep-sideL.png media/shots/rep-sideR.png media/shots/rep-trends.png

@@ -15,48 +15,63 @@ Newest first. Entries from Oct 6 to Oct 9, 2026 and the "Earlier releases" secti
 
 ---
 
-## Now and next (updated 2026-11-10 · production v341)
+## Now and next (updated 2026-12-02 · production v382)
 
-**In progress**
-- Hosting clean week on Cloudflare Pages, Nov 4–11 (no branch). GitHub Pages stays on as the fallback.
-
-**Next up, in order**
-1. Phase 5. Earliest Nov 11, after a clean week and final domain tests:
-   - confirm DNS no longer points to GitHub;
-   - unpublish GitHub Pages;
-   - make the repo private;
-   - confirm Protect-Main;
-   - reconnect the Claude Project and confirm Sync;
-   - confirm a Cloudflare deploy;
-   - then remove CNAME and update DEPLOY.md, CLAUDE.md, README and STATUS.
-2. F1-C2 (coach roster threads), **parked** on `f1c2-roster-threads` (local only, not pushed). The staging DB migration
-   is applied; still to do: finish the browser walkthrough and bump the cache past v341 (v342). Then: backup,
-   production migration, checks, merge.
-3. Voice in the Play Store Android app: its WebView has no speech, so the app shell needs a native text-to-speech plugin
-   (a new dependency and a new Play build; not started). Until then it shows no Voice switch.
-4. Once cached apps (v336 and earlier) have updated: a migration removing the direct `pitch_types` write and
-   `coach_set_pitch_types` (U15 decision 2).
+**Live now**
+- The site, v382, served by Cloudflare Pages. `www.` sends visitors to the bare domain with a 301, keeping the query
+  string (Dec 1).
+- The iPhone / iPad app: 1.0 on the App Store since Nov 19. 1.0.1 (build 38000, the iPhone portrait lock) was approved
+  Dec 1 and releases automatically. Its log is in the knuckleball-app repo's STATUS.md.
+- The landing page has the App Store badge (v381).
 
 **Waiting on Joel**
-- iPhone airplane-mode check on knuckleballonline.com (v336 on Cloudflare Pages): open online, close, airplane mode,
-  open again.
-- Sign-in cards on production: a coach on the Pitcher card and a pitcher or parent on the Coach card should each be
-  refused.
-- History feed on the phone (tap a bar to close / open it); the first new pen's report should appear on its own.
-- iPhone: scroll History fast, then back up to the banner; Chat from far down; the gear and the account button up top;
-  the bar hiding while typing in Chat; bar taps landing at the top; Roster showing only the list; and whether he
-  uses Safari or the home-screen app.
-- Change Email: retry; the box now shows the server's real reason (v329).
-- Test emails to `nate+…@knuckleballonline.com` bounce: turn on Subaddressing in Cloudflare Email Routing and remove
-  `nate+chaoscoach@` / `nate+chaosparent@` from Resend's suppression list (or use Gmail plus addresses).
-- U15 on the phone (live since Nov 6): hold a pitch chip, the "+", the Catcher / Pitcher button, and tapping the name to
-  switch pitchers mid-game.
-- F1-C2's privacy sentence (DRAFT in `privacy.html` on the branch) needs approval.
-- Google Play store art upload (on hold).
-- When to remove the staging test logins:
-  - `feed-coach-*` (on Staging Knights, with the 2 reports it made) and `feed-pitcher-*@example.com`;
-  - U15's `u15-sbcoach-*`, `u15-sbpitch-*` and `u15-parent-*@example.com` (with the "U15 Softball Test" team and the
-    parent's player "U15 Kid").
+- **The two-phone C1 check:** shared charting on two phones, one calling and one charting outcomes (C1 Stages B and C,
+  v375-v379). It has only been checked in the browser.
+- **Google Search Console:** the "Page with redirect" validation started Dec 1 (7 pages). Forward the result email.
+  Planned redirects (http, `/index.html`, `/login`) may stay listed; that's fine.
+- **Once 1.0.1 is on his phone:** on an iPhone the app stays upright; on an iPad it still turns. The App Store page shows
+  the V1 screenshots and the Header and Search Results artwork.
+- **App Store privacy label and Play Data safety:** add "Date of birth" (F2 Stage 3).
+- **The opening film** in the store app on an iPhone and an iPad, signed out (F2 Stage H).
+- **Head coaches confirm their team's level** (the card on Home). Reader versions and the rest card depend on it.
+- **operator.html:** open it once and see the Facilities list (R7 Stage B).
+- **F1-C2's privacy sentence** (DRAFT in `privacy.html` on its branch) needs approval.
+- **Test emails to `nate+…@knuckleballonline.com` bounce.** Either turn on Subaddressing in Cloudflare Email Routing and
+  take `nate+chaoscoach@` / `nate+chaosparent@` off Resend's suppression list, or use Gmail plus addresses.
+- **Earlier phone checks still listed:** nobody has written down that these were done.
+  - The iPhone airplane-mode check on Cloudflare Pages.
+  - The History feed and the bar on the phone.
+  - U15 on the phone.
+  - Change Email retry.
+  - Safari Share → Print on a report (SR1 Stage G).
+  - The three report emails in Gmail and Apple Mail (SR1 Stage F, acceptance 21).
+- **Staging test data:** decide when to remove it.
+  - Logins: `feed-coach-*` / `feed-pitcher-*`, `u15-*`.
+  - The DS1 demo when the demo ends (teardown, or change the shared password).
+
+**On hold (Joel)**
+- **Android:** Play upload of 1.0.1 (versionCode 38000), the store art upload, App content forms and App access.
+  Joel is skipping Android for now (Dec 1).
+
+**Next up, in order**
+1. **Phase 5: finish the hosting move.** Cloudflare serves the domain, but these are still to do:
+   - GitHub Pages is still published (status "built"), so unpublish it;
+   - the repo is still public: make it private (the Pro plan);
+   - then confirm Protect-Main and a Cloudflare deploy;
+   - remove CNAME and update DEPLOY.md, CLAUDE.md and README.
+2. **F1-C2 (coach roster threads):** parked on `f1c2-roster-threads` (local only). The staging DB migration is applied.
+   Still to do:
+   - rebase onto today's main (v382; the next cache is v383);
+   - finish the browser walkthrough and get the privacy text approved;
+   - backup, the production migration, merge.
+3. **A player's report contacts on phones:** the contacts panel is reachable only on iPad / computer since N1 Stage B.
+   Suggested: Report contacts in Pitcher settings.
+4. **Voice in the Play Store Android app:** needs a native text-to-speech plugin in the app shell, which is a new
+   dependency. Not started.
+5. **Old writes to remove:** once cached apps (v336 and earlier) have updated, a migration removes the direct
+   `pitch_types` write and `coach_set_pitch_types` (U15 decision 2).
+6. **Fix a staging test:** `supabase/tests/live_game_r3b.sql` needs new fixture pitchers, because one it uses left the
+   team on staging.
 
 ---
 
@@ -3331,6 +3346,6 @@ Rebuilt from git history on Oct 10, 2026, so each entry is shorter than a live o
 
 ## Standing open items (not tied to one release)
 - **Design (D1, D2, D3):** done, on production (v227, v232–v233, v241). Jordan's side: re-sync `docs/design/target/` and `design-tokens.json` to the shipped `css/tokens.css`.
-- **T1 team branding (logo upload, team colors):** moved to later (Joel, Oct 14). Not started; no spec on GitHub yet.
+- **T1 team branding (logo upload, team colors):** done: facility looks (N1 Stage G, v349) and team looks (G2, v351), on production Nov 17.
 - **NCAA softball illegal-pitch variant:** not built; needs a short spec of the rule.
 - **Cross-checks owed by Joel:** U13 4b (iPhone video of the bottom menu); the P1-01 offline checks; the Stage C dock-drag / tray-tap feel check.

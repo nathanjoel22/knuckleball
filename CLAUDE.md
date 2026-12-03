@@ -355,7 +355,7 @@ Applies to reports made from Stage C on; every report made before stays exactly 
   - **A pitcher signing up:** Birthday (month, day, year) replaces the bracket question on `login.html`, `join.html` and
     `accept-invite.html`. The date sets the hidden bracket, so the P1-10 paths run as before. The date is kept on the
     device (`kb:bdayPending`) until the app saves it after the age answer.
-  - **Create Your Child's Profile:** required for a parent. A coach may tick "I don't know".
+  - **Create Your Child's Profile:** required for everyone, coaches too (Joel, Dec 3 2026: "I don't know" removed).
   - **Existing profiles, once, online only, after the age box:** a pitcher for themself, a parent for each player
     (`renderBdayQuestion`). Coach-added players get a quiet Roster line (`renderCoachBdayPrompt`).
 - **Stored in `profile_birthdays`**, not on `profiles`: no grant, no policy. Read only through `my_birthdays()` (the

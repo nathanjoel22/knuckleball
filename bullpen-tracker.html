@@ -886,9 +886,11 @@
   .htn-num{ font-size:36px; line-height:1; }
   .htn-num small{ font-family:var(--font-sans); font-size:14px; font-weight:700; text-transform:none; margin-left:4px; }
   /* phones: line score, attention, by coach, recent; above 860px attention beside the line score (b-sidebar-ipad.png) */
-  .home-cols{ display:grid; grid-template-columns:minmax(0, 1fr); grid-template-areas:"ls" "attn" "by" "recent"; gap:var(--s-12); align-items:start; }
+  /* Recent sessions above Needs your attention (Joel, Dec 3 2026) */
+  .home-cols{ display:grid; grid-template-columns:minmax(0, 1fr); grid-template-areas:"ls" "recent" "attn" "by"; gap:var(--s-12); align-items:start; }
   .hc-ls{ grid-area:ls; min-width:0; } .hc-attn{ grid-area:attn; min-width:0; } .hc-by{ grid-area:by; min-width:0; } .hc-recent{ grid-area:recent; min-width:0; }
-  @media (min-width:861px){ .home-cols{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"attn ls" "by recent"; } }
+  @media (min-width:861px){ .home-cols{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"recent ls" "attn by"; }
+    .home-cols.no-recent{ grid-template-areas:"attn ls" "by recent"; } }
   .ls-grid .name-hd{ text-transform:uppercase; }
   .pill{ display:inline-block; border-radius:999px; padding:2px 10px; font-size:13px; font-weight:700; }
   .pill-new{ background:var(--accent); color:var(--on-accent, var(--ink)); }
@@ -1171,6 +1173,9 @@
   .tabs .seg{ flex:1 1 auto; }
   @media (max-width:500px){ .tabs .seg{ font-size:12px; padding:0 var(--s-6); letter-spacing:0; } }
   .tray-fit{ display:inline-flex; min-width:220px; }
+  .tray[data-tray="level"]{ gap:var(--s-6); }   /* Joel, Dec 3 2026: a little space between the level choices */
+  .tray[data-tray="level"] .seg{ padding:0 var(--s-12); }
+  .roster-add-btn{ width:100%; margin-top:var(--s-12); }
   .history-tray{ flex:1 1 260px; max-width:420px; }
   .deliv-tray-row{ display:flex; align-items:center; gap:var(--s-8); }
   .deliv-tray-row .tray{ flex:1 1 auto; max-width:260px; }
@@ -4511,7 +4516,7 @@ function renderAddPlayerScreen(){
             <input id="ap-name" class="text-input" style="margin-top:var(--s-4);" value="${escHtml(f.name)}" placeholder="First and last name" oninput="state.addPlayer.name = this.value"></div>
           <div><span class="field-label">Birthday</span>
             <div style="margin-top:var(--s-4);">${bdayFields('ap-bd', f.bday)}</div>
-            ${isCoach() ? `<label class="attest-check" style="margin-top:var(--s-6);"><input type="checkbox" id="ap-bd-unknown" ${f.bdayUnknown ? 'checked' : ''} onchange="state.addPlayer.bdayUnknown = this.checked"> <span>I don't know</span></label>` : ''}</div>
+            </div>
           <div><span class="field-label">Sport</span>
             <div class="ap-choices">${radio('ap-sport', 'baseball', 'Baseball', f.sport === 'baseball')}${radio('ap-sport', 'softball', 'Softball', f.sport === 'softball')}</div></div>
           <div><span class="field-label">Throws</span>
@@ -4543,8 +4548,8 @@ window.submitAddPlayer = async function(){
   state.addPlayerError = null;
   if(!f.name.trim()){ state.addPlayerError = "Enter the player's name."; render(); return; }
   if(!f.consent){ state.addPlayerError = ADD_PLAYER_ERRORS.consent_required; render(); return; }
-  f.bday = bdayRead('ap-bd'); const unk = document.getElementById('ap-bd-unknown'); f.bdayUnknown = !!(unk && unk.checked);
-  if(!f.bday && !(isCoach() && f.bdayUnknown)){ state.addPlayerError = isCoach() ? "Enter the player's birthday, or tick I don't know." : "Enter your child's birthday."; render(); return; }
+  f.bday = bdayRead('ap-bd');   // required for everyone (Joel, Dec 3 2026: no "I don't know")
+  if(!f.bday){ state.addPlayerError = isCoach() ? "Enter the player's birthday." : "Enter your child's birthday."; render(); return; }
   if(!isOnline()){ state.addPlayerError = 'Adding a player needs a connection.'; render(); return; }
   state.addPlayerBusy = true; render();
   try{
@@ -5885,7 +5890,8 @@ function renderCampEditor(){
   </div></div>`;
 }
 
-// F2 Stage 2 (Joel, Nov 20 2026): Search facility · Join Codes · (manager) Assign Pitchers, above the facility roster.
+// F2 Stage 2 (Joel, Nov 20 2026): Search facility · + Add Pitcher (the Join Codes sheet; was "Join Codes" until Dec 3) ·
+// (manager) Assign Pitchers, above the facility roster.
 function renderFacTools(){
   if(!isCoach() || !currentTeamIsFacility()) return '';
   const codes = groupCodes(), mgr = isFacilityManager();
@@ -5894,7 +5900,7 @@ function renderFacTools(){
   return `<div class="fac-tools">
       <input type="search" id="fac-search" class="text-input fac-search" placeholder="Search facility" aria-label="Search facility" autocomplete="off" value="${escHtml(state.facSearch || '')}" oninput="facSearchInput(this)">
       ${jc || assign ? `<div class="fac-tools-btns">
-        ${jc ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showJoinCode('menu')">Join Codes</button>` : ''}
+        ${jc ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showJoinCode('menu')">+ Add Pitcher</button>` : ''}
         ${assign ? `<button type="button" class="btn ${state.assignMode ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="toggleAssignMode()">${state.assignMode ? 'Done' : 'Assign Pitchers'}</button>` : ''}
       </div>` : ''}
     </div>${state.assignMode ? `<p class="profile-note fac-tools-note">${state.assignMsg ? escHtml(state.assignMsg) : 'Tap a pitcher to assign them to a coach.'}</p>`
@@ -15596,6 +15602,14 @@ window.openPitcherPage = async function(id){
   state.navOpen = false; state.manage = null; state.manageMove = null;
   await selectPitcher(id, 'pitcher');
 };
+// + Add Pitcher under the roster (Joel, Dec 3 2026): a facility side opens the Join Codes sheet (as the top row's button);
+// a team's head goes to the pitcher invite link in Account. Only for whoever can already reach those (assistants can't).
+function rosterAddPitcherBtn(){
+  if(!isCoach() || currentTeamArchived()) return '';
+  const go = currentTeamIsFacility() ? (!facVerifyBlocked() && groupCodes().length ? "showJoinCode('menu')" : '')
+    : isHeadOfCurrentTeam() ? "goAccountSection('acct-invites')" : '';
+  return go ? `<button type="button" class="btn btn-secondary roster-add-btn" onclick="${go}">+ Add Pitcher</button>` : '';
+}
 function renderRosterPage(rosterItems, teamSelector, p){
   const wide = isWideSession(), tools = renderFacTools();   // F2 Stage 2: over 860 the row spans both columns
   const list = `<div class="roster-page-list">
@@ -15603,6 +15617,7 @@ function renderRosterPage(rosterItems, teamSelector, p){
       ${isPhoneWidth() ? teamSwitchHtml() : ''}
       ${wide ? '' : tools}${renderCoachBdayPrompt()}
       <div class="roster-list">${rosterItems || '<p class="profile-note">No pitchers on this team yet.</p>'}</div>
+      ${rosterAddPitcherBtn()}
     </div>`;
   if(state.view === 'pitcher' && !wide) return p ? renderPitcherPage(p) : list;
   if(!wide) return list;
@@ -15989,11 +16004,11 @@ function renderCoachHome(){
     ${stale}
     ${archived ? '' : roster.length ? `<button type="button" class="btn btn-primary home-cta" onclick="setView('session')">${state.draftAvailable ? 'Resume' : 'Start a session'}</button>`
       : (isHeadOfCurrentTeam() ? `<button class="btn btn-primary home-cta" onclick="openCoachWelcome()">Get the invite link</button>` : '<p class="profile-note">Ask your head coach for the pitcher invite link.</p>')}
-    <div class="home-cols">
+    <div class="home-cols${recentCard ? '' : ' no-recent'}">
       <div class="hc-ls">${roster.length ? renderLineScore({ rows: lsRows, label: 'This week · pitches by pitcher', more }) : ''}</div>
+      ${recentCard ? `<div class="hc-recent">${recentCard}</div>` : ''}
       <div class="hc-attn">${attnCard}</div>
       ${byCoach ? `<div class="hc-by">${byCoach}</div>` : ''}
-      ${recentCard ? `<div class="hc-recent">${recentCard}</div>` : ''}
     </div>
   </div>`;
 }

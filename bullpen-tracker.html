@@ -1176,6 +1176,18 @@
   .tray[data-tray="level"]{ gap:var(--s-6); }   /* Joel, Dec 3 2026: a little space between the level choices */
   .tray[data-tray="level"] .seg{ padding:0 var(--s-12); }
   .roster-add-btn{ width:100%; margin-top:var(--s-12); }
+  /* T1: the first-time tutorial's spotlight and bubble (above the bar and menus, under the one-time notices at 2000) */
+  .tut{ position:fixed; inset:0; z-index:1900; }
+  .tut-block{ position:absolute; inset:0; }
+  .tut-hole{ position:fixed; border-radius:var(--radius-card, 14px); box-shadow:0 0 0 3px var(--accent), 0 0 0 200vmax var(--scrim, rgba(0,0,0,.6)); pointer-events:none; transition:all .25s ease; }
+  .tut-bubble{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 12px); box-sizing:border-box; padding:var(--s-16); border-radius:var(--radius-card, 14px); background:var(--card, #fff); color:var(--ink); box-shadow:var(--shadow-modal); transition:left .25s ease; }
+  .tut-arrow{ position:absolute; width:14px; height:14px; background:inherit; transform:translate(-50%, -50%) rotate(45deg); }
+  .tut-bubble[data-side="above"] .tut-arrow{ top:100%; }
+  .tut-count{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-dim); }
+  .tut-title{ font-size:26px; margin:var(--s-4) 0 var(--s-6); }
+  .tut-body{ margin:0; font-size:15px; line-height:1.4; }
+  .tut-btns{ display:flex; justify-content:flex-end; gap:var(--s-8); margin-top:var(--s-12); }
+  @media (prefers-reduced-motion: reduce){ .tut-hole, .tut-bubble{ transition:none; } }
   .history-tray{ flex:1 1 260px; max-width:420px; }
   .deliv-tray-row{ display:flex; align-items:center; gap:var(--s-8); }
   .deliv-tray-row .tray{ flex:1 1 auto; max-width:260px; }
@@ -2603,6 +2615,7 @@ let state = {
   // session" falls out naturally from init() only ever setting this once
   // per page load.
   showSetupModal: false,
+  tutorial: null,   // T1: { step, scrolled } while the first-time tutorial is on
   hint: '',
   draftAvailable: false,
   pendingDraft: null,
@@ -3622,7 +3635,8 @@ async function loadFullContextOnline(alreadyPainted){
   // brand-new pitcher's very first New Session too, which a full-page
   // takeover would have blocked.
   if(!isCoach() && state.profile && !state.profile.setup_dismissed_at && !state.draftAvailable && !activeLinked() && !(state.whoPicker && state.whoPicker.length > 1)){   // F1-G: the creator sets the profile up; R7: not under "Which pitcher?"
-    state.showSetupModal = true;
+    if(tutorialDue()) startTutorial();   // T1 (Joel, Dec 3 2026): the tutorial first; the setup popup opens when it ends
+    else state.showSetupModal = true;
   }
   // Joel, Oct 1 (both sports): a brand-new coach -- head of a team with no
   // pitchers yet, welcome never dismissed -- lands on the coach welcome with
@@ -4201,7 +4215,7 @@ window.switchProfile = async function(id){
   // from the cache, then the usual background refresh when online.
   state.whoPicker = null; state.whoPickerTitle = null; state.addSportBanner = null; state.acctMsg = '';
   state.expandedSessionId = null; state.sessionSheetOpen = false; state.sessionDiscardArmed = false;
-  state.showSetupModal = false; state.setupNeeded = null; state.pendingTarget = null; state.hint = '';
+  state.showSetupModal = false; state.tutorial = null; state.setupNeeded = null; state.pendingTarget = null; state.hint = '';
   applyCachedContext(next);          // also re-themes (applySport)
   await loadSessionsFromDevice();    // SC1-B: this profile's kept History, if any
   await refreshDraftState();
@@ -15255,7 +15269,7 @@ function renderRelAccuracySection(p){
       </div>`;
     }).join('') || '<p class="profile-note">Add pitches to your pitch mix first, then mark their cells.</p>';
   }
-  return `<div class="profile-section"><h3>Relative accuracy</h3>
+  return `<div class="profile-section" data-tut="ra"><h3>Relative accuracy</h3>
     <p class="profile-note">Mark up to ${RA_MAX_CELLS} more cells per pitch, against right- and left-handed hitters, that count as accurate besides the target. Each session asks at the start whether to use them.</p>
     ${zones}
   </div>`;
@@ -16917,7 +16931,7 @@ function renderPitchMixSection(p){
     `<span class="pitch-chip" style="background:${colorForType(p, t)};color:${readableTextOn(colorForType(p, t))};">${pitchLabel(t)}</span>`
   ).join('') || `<span style="color:var(--ink-faint);font-size:12px;">No pitches set yet</span>`;
   const edit = canEditArsenal(p) ? `<div class="add-type-inline"><button type="button" class="btn btn-secondary btn-sm" onclick="openArsenalSheet(null, ${(p.pitchTypes || []).length ? 'false' : 'true'})">${(p.pitchTypes || []).length ? 'Edit pitches' : 'Add pitches'}</button></div>` : '';
-  return `<div class="profile-section"><h3>Pitch mix</h3>
+  return `<div class="profile-section" data-tut="pitches"><h3>Pitch mix</h3>
     <div class="pitcher-sub" style="margin:0;">${chips}</div>
     ${edit}</div>`;
 }
@@ -17681,6 +17695,110 @@ window.openSetupModal = function(){
   state.showSetupModal = true;
   render();
 };
+/* ---------- T1: THE FIRST-TIME TUTORIAL (Joel, Dec 3 2026) ----------
+   A new pitcher, or a parent's new player, goes through three spotlight bubbles before anything else: setting up
+   pitches, relative accuracy, and charting. Each bubble lights up the real control (the page is dimmed and can't be
+   tapped until the last "Got it"). It runs where the setup popup used to open on its own (a profile whose
+   setup_dismissed_at is null), and the popup opens when it ends. Done is kept on the device
+   (kb:tut:<uid>:<profile>); once the popup is dismissed the server's setup_dismissed_at keeps it from coming back on
+   any device. Coaches and facility owners get theirs later (a list per role, like GS_STEPS). Nothing on the server. */
+function tutKey(){ return 'kb:tut:' + (state.session ? state.session.user.id : '') + ':' + (state.profile ? state.profile.id : ''); }
+function tutorialDue(){ return !!(state.session && state.profile) && lsGet(tutKey()) !== '1'; }
+function tutWho(){   // a parent's player is spoken of by first name; a pitcher's own login as "you"
+  const kid = !!(state.profile && state.profile.managed_by);
+  const first = kid ? String(state.profile.full_name || '').trim().split(/\s+/)[0] || 'your player' : '';
+  return { kid, first: escHtml(first) };
+}
+const TUT_STEPS = [
+  { id: 'pitches', view: 'profile', target: () => document.querySelector('[data-tut="pitches"]'), title: 'Set up your pitches',
+    body: w => `Tap <strong>${(currentPitcher() && (currentPitcher().pitchTypes || []).length) ? 'Edit pitches' : 'Add pitches'}</strong> and add every pitch ${w.kid ? w.first + ' throws' : 'you throw'}. They become the buttons you tap while charting, each in its own colour. You can change them here any time, or with the <strong>+</strong> on the charting screen.` },
+  { id: 'ra', view: 'profile', target: () => document.querySelector('[data-tut="ra"]'), title: 'Set up relative accuracy',
+    body: w => `For each pitch, tap <strong>Mark cells</strong> and pick up to ${RA_MAX_CELLS} boxes around the target that still count as accurate, against right- and left-handed batters. Every bullpen asks at the start whether to use them. ${w.kid ? w.first + "'s" : 'Your'} pitches show up here once they're added.` },
+  { id: 'chart', view: 'home', target: () => document.querySelector(isPhoneWidth() ? '.dock-btn[data-go="charts"]' : '.nav-item[data-nav="charts"]'), title: 'Chart pitches',
+    body: w => `Tap <strong>${PLACE.chart}</strong>, pick Bullpen or Live Game and answer the start questions. In a bullpen, pick the pitch type, then tap the zone twice: where ${w.kid ? w.first + ' is' : "you're"} aiming, then where it went. Tap <strong>End session &amp; save</strong> when you're done. Charting never needs a signal; it syncs when you're back online.` }
+];
+function startTutorial(){
+  state.tutorial = { step: 0, scrolled: -1 };
+  state.view = TUT_STEPS[0].view;
+}
+window.tutGo = function(d){
+  const t = state.tutorial; if(!t) return;
+  const next = t.step + d;
+  if(next < 0) return;
+  if(next >= TUT_STEPS.length){
+    try{ lsSet(tutKey(), '1'); }catch(e){}
+    state.tutorial = null;
+    if(state.profile && !state.profile.setup_dismissed_at && !state.draftAvailable) state.showSetupModal = true;
+    render(); try{ window.scrollTo(0, 0); }catch(e){}
+    return;
+  }
+  t.step = next;
+  if(state.view !== TUT_STEPS[next].view) setView(TUT_STEPS[next].view); else render();
+};
+function renderTutorial(){
+  const t = state.tutorial;
+  if(!t || !state.profile || isCoach() || onChartingScreen()) return '';
+  const st = TUT_STEPS[t.step], last = t.step === TUT_STEPS.length - 1;
+  return `<div class="tut" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+    <div class="tut-block"></div><div class="tut-hole" aria-hidden="true"></div>
+    <div class="tut-bubble"><span class="tut-arrow" aria-hidden="true"></span>
+      <div class="tut-count">${t.step + 1} of ${TUT_STEPS.length}</div>
+      <h2 class="display tut-title" id="tut-title">${st.title}</h2>
+      <p class="tut-body">${st.body(tutWho())}</p>
+      <div class="tut-btns">
+        ${t.step ? `<button type="button" class="btn btn-secondary btn-sm" onclick="tutGo(-1)">‹ Back</button>` : ''}
+        <button type="button" class="btn btn-primary btn-sm tut-next" onclick="tutGo(1)">${last ? 'Got it' : 'Next ›'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+// The bubble sits at the top of the screen (Joel, Dec 3 2026: it covered Pitch mix on his phone). The step's control
+// is scrolled to just under it and lit; a control that can't scroll (the bar, the menu) keeps its place, and the bubble
+// moves sideways if it would cover it. Re-placed after every render, scroll, resize and layout change.
+function placeTutorial(){
+  const t = state.tutorial, el = document.querySelector('.tut');
+  if(!t || !el) return;
+  el.style.visibility = document.querySelector('.attest-backdrop') ? 'hidden' : '';   // a one-time notice goes first
+  const hole = el.querySelector('.tut-hole'), bub = el.querySelector('.tut-bubble'), arrow = el.querySelector('.tut-arrow');
+  const target = TUT_STEPS[t.step].target();
+  if(t.scrolled !== t.step && target){
+    t.scrolled = t.step;
+    const nb = el.querySelector('.tut-next'); if(nb) try{ nb.focus({ preventScroll: true }); }catch(e){}
+  }
+  const vw = window.innerWidth, vh = window.innerHeight, gap = 16, pad = 6, m = 16;
+  const bw = Math.min(360, vw - 2 * m);
+  bub.style.width = bw + 'px';
+  bub.style.top = ''; bub.style.left = (vw - bw) / 2 + 'px';   // the top: CSS (below the safe area)
+  const bb = bub.getBoundingClientRect();
+  if(!target){ hole.style.display = 'none'; arrow.style.display = 'none'; return; }
+  const fixedCtl = !!target.closest('.coach-dock, nav');
+  let r = target.getBoundingClientRect();
+  if(!fixedCtl){
+    const want = bb.bottom + gap + pad;   // the control's top, just under the bubble
+    if(Math.abs(r.top - want) > 2){
+      const before = window.scrollY;
+      window.scrollBy(0, r.top - want);
+      if(window.scrollY !== before) r = target.getBoundingClientRect();
+    }
+  }
+  const top = Math.max(r.top - pad, 0), bottom = Math.min(r.bottom + pad, vh);
+  Object.assign(hole.style, { display: '', left: (r.left - pad) + 'px', top: top + 'px', width: (r.width + 2 * pad) + 'px', height: Math.max(bottom - top, 0) + 'px' });
+  // a fixed control under the top-centred bubble (the menu's Chart): move the bubble beside it
+  let x = (vw - bw) / 2;
+  const covers = top < bb.bottom && bottom > bb.top && r.left - pad < x + bw && r.right + pad > x;
+  if(covers){
+    if(vw - (r.right + pad + gap) - m >= bw) x = r.right + pad + gap;
+    else if(r.left - pad - gap - m >= bw) x = r.left - pad - gap - bw;
+  }
+  bub.style.left = x + 'px';
+  const below = top >= bb.bottom && top - bb.bottom < 40 && r.left + r.width / 2 > x + 12 && r.left + r.width / 2 < x + bw - 12;
+  bub.setAttribute('data-side', below ? 'above' : 'none');
+  arrow.style.display = below ? '' : 'none';
+  if(below) arrow.style.left = (r.left + r.width / 2 - x) + 'px';
+}
+window.addEventListener('scroll', () => { if(state.tutorial) placeTutorial(); }, { passive: true });
+window.addEventListener('resize', () => { if(state.tutorial) placeTutorial(); });
+try{ if(window.ResizeObserver) new ResizeObserver(() => { if(state.tutorial) placeTutorial(); }).observe(document.body); }catch(e){}   // images and fonts landing late
 // U9: the ongoing reminder -- separate from the one-time setup landing
 // above, and derived live (never a stored flag) from whether uniform #,
 // throws and pitch mix are ALL set yet. Dismissible per session only
@@ -18507,7 +18625,7 @@ function render(){
   // can change after showSetupModal was first set true (a coach can't
   // reach this state at all, but a pitcher could start a draft in another
   // tab while this one still has the modal flagged on).
-  const setupModalHtml = (state.showSetupModal && (isCoach() ? isHeadOfCurrentTeam() : !state.draftAvailable)) ? renderSetupModal() : '';
+  const setupModalHtml = (state.showSetupModal && !state.tutorial && (isCoach() ? isHeadOfCurrentTeam() : !state.draftAvailable)) ? renderSetupModal() : '';
 
   const policyFoot = phoneSession ? '' : `<div class="policy-foot">Knuckleball LLC 2026 &middot; <a href="${policyHref('privacy.html')}">Privacy</a> &middot; <a href="${policyHref('terms.html')}">Terms</a></div>`;   // P1-10
   const dockOn = coachDockShown(phoneSession);
@@ -18516,11 +18634,12 @@ function render(){
   const phoneTop = isPhoneWidth() && !phoneSession && !onChartingScreen();
   applyFacilityTheme();   // N1-G
   if(app.classList){ app.classList.toggle('has-nav', wideNav); app.classList.toggle('nav-open', wideNav && !!state.navOpen); }
-  app.innerHTML = (wideNav ? renderSideNav(teamSelector) : '') + `<div class="main${phoneSession ? ' ph-main' : ''}">${phoneTop ? phoneHead : ''}${main}${policyFoot}</div>` + setupModalHtml + renderSessionSheet() + renderArsenalSheet() + renderSwitchSheet() + renderJoinCodeOverlay() + renderAssignOverlay() + renderSessionAssignOverlay() + renderCampEditor() + renderSignOutSheet() + renderPickSheet() + renderManageSheet() + renderRecap() + renderCardPngSheet() + (dockOn && !state.recap ? renderCoachDock() : '');
+  app.innerHTML = (wideNav ? renderSideNav(teamSelector) : '') + `<div class="main${phoneSession ? ' ph-main' : ''}">${phoneTop ? phoneHead : ''}${main}${policyFoot}</div>` + setupModalHtml + renderSessionSheet() + renderArsenalSheet() + renderSwitchSheet() + renderJoinCodeOverlay() + renderAssignOverlay() + renderSessionAssignOverlay() + renderCampEditor() + renderSignOutSheet() + renderPickSheet() + renderManageSheet() + renderRecap() + renderCardPngSheet() + (dockOn && !state.recap ? renderCoachDock() : '') + renderTutorial();
   if(app.classList) app.classList.toggle('has-dock', dockOn);
   if(dockOn) attachCoachDock();
   animateRecap();   // N1-E: no-op unless the recap just opened
   placeTrayIndicators();   // U13
+  placeTutorial();         // T1: no-op unless the tutorial is on
   try{ document.documentElement.classList.toggle('charting', onChartingScreen()); }catch(e){}   // P2-05: no pull-to-refresh mid-pen
   attachPitchStrip();   // G1b-r5: no-op unless the phone pitch strip is on screen
   sizeWideGrid();       // G1b-r6: no-op unless the iPad/laptop session grid is on screen

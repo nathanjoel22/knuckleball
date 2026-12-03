@@ -15,10 +15,10 @@ Newest first. Entries from Oct 6 to Oct 9, 2026 and the "Earlier releases" secti
 
 ---
 
-## Now and next (updated 2026-12-02 · production v382)
+## Now and next (updated 2026-12-03 · production v383)
 
 **Live now**
-- The site, v382, served by Cloudflare Pages. `www.` sends visitors to the bare domain with a 301, keeping the query
+- The site, v383, served by Cloudflare Pages. `www.` sends visitors to the bare domain with a 301, keeping the query
   string (Dec 1).
 - The iPhone / iPad app: 1.0 on the App Store since Nov 19. 1.0.1 (build 38000, the iPhone portrait lock) was approved
   Dec 1 and releases automatically. Its log is in the knuckleball-app repo's STATUS.md.
@@ -72,6 +72,26 @@ Newest first. Entries from Oct 6 to Oct 9, 2026 and the "Earlier releases" secti
    `pitch_types` write and `coach_set_pitch_types` (U15 decision 2).
 6. **Fix a staging test:** `supabase/tests/live_game_r3b.sql` needs new fixture pitchers, because one it uses left the
    team on staging.
+
+---
+
+## 2026-12-03 · Coach roster and Home, birthday required, level spacing (no packet; Joel's request) · **production** (PR #174, merge `31a355c`), branch `ui-small-dec3`, cache `kb-shell-v383`
+
+- **Built:**
+  - **Roster:** a full-width **+ Add Pitcher** under the list (`rosterAddPitcherBtn`). A facility side opens the Join
+    Codes sheet; a team's head coach goes to the pitcher invite link in Account. Hidden for assistants and archived
+    teams.
+  - **Facility roster:** the top button reads **+ Add Pitcher** (was Join Codes); same sheet.
+  - **Coach Home:** Recent sessions above Needs your attention (phones; wide: Recent top-left, Attention under it).
+  - **Create Your Child's Profile:** no "I don't know"; the birthday is required for coaches too (CLAUDE.md updated).
+  - **Level:** a little space between the choices.
+- **Checked** on local staging in headless Chrome (phone 440px, iPad 1376px; the DS1 demo coach and pitcher; nothing
+  saved).
+- **Deviations:** none. The Roster's quiet birthday prompt for coach-added players keeps its own "I don't know" (not
+  asked).
+- **Open:**
+  - Joel: a look on the phone.
+  - T1 (the first-time tutorial) is a draft, PR #175, for Joel to try on staging.
 
 ---
 

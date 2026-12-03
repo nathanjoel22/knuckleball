@@ -1180,11 +1180,9 @@
   .tut{ position:fixed; inset:0; z-index:1900; }
   .tut-block{ position:absolute; inset:0; }
   .tut-hole{ position:fixed; border-radius:var(--radius-card, 14px); box-shadow:0 0 0 3px var(--accent), 0 0 0 200vmax var(--scrim, rgba(0,0,0,.6)); pointer-events:none; transition:all .25s ease; }
-  .tut-bubble{ position:fixed; box-sizing:border-box; padding:var(--s-16); border-radius:var(--radius-card, 14px); background:var(--card, #fff); color:var(--ink); box-shadow:var(--shadow-modal); transition:top .25s ease, left .25s ease; }
+  .tut-bubble{ position:fixed; top:calc(env(safe-area-inset-top, 0px) + 12px); box-sizing:border-box; padding:var(--s-16); border-radius:var(--radius-card, 14px); background:var(--card, #fff); color:var(--ink); box-shadow:var(--shadow-modal); transition:left .25s ease; }
   .tut-arrow{ position:absolute; width:14px; height:14px; background:inherit; transform:translate(-50%, -50%) rotate(45deg); }
-  .tut-bubble[data-side="below"] .tut-arrow{ top:0; }
   .tut-bubble[data-side="above"] .tut-arrow{ top:100%; }
-  .tut-bubble[data-side="right"] .tut-arrow{ left:0; }
   .tut-count{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-dim); }
   .tut-title{ font-size:26px; margin:var(--s-4) 0 var(--s-6); }
   .tut-body{ margin:0; font-size:15px; line-height:1.4; }
@@ -17754,45 +17752,53 @@ function renderTutorial(){
     </div>
   </div>`;
 }
-// Lights the step's control and puts the bubble below it, above it, or beside it (the side menu), whichever fits.
+// The bubble sits at the top of the screen (Joel, Dec 3 2026: it covered Pitch mix on his phone). The step's control
+// is scrolled to just under it and lit; a control that can't scroll (the bar, the menu) keeps its place, and the bubble
+// moves sideways if it would cover it. Re-placed after every render, scroll, resize and layout change.
 function placeTutorial(){
   const t = state.tutorial, el = document.querySelector('.tut');
   if(!t || !el) return;
   el.style.visibility = document.querySelector('.attest-backdrop') ? 'hidden' : '';   // a one-time notice goes first
   const hole = el.querySelector('.tut-hole'), bub = el.querySelector('.tut-bubble'), arrow = el.querySelector('.tut-arrow');
   const target = TUT_STEPS[t.step].target();
-  if(t.scrolled !== t.step){
+  if(t.scrolled !== t.step && target){
     t.scrolled = t.step;
-    if(target && !target.closest('.coach-dock, .side-nav, nav')) target.scrollIntoView({ block: 'center' });
     const nb = el.querySelector('.tut-next'); if(nb) try{ nb.focus({ preventScroll: true }); }catch(e){}
   }
-  const vw = window.innerWidth, vh = window.innerHeight, gap = 14, pad = 6, m = 16;
-  const bw = Math.min(340, vw - 2 * m);
+  const vw = window.innerWidth, vh = window.innerHeight, gap = 16, pad = 6, m = 16;
+  const bw = Math.min(360, vw - 2 * m);
   bub.style.width = bw + 'px';
-  const bh = bub.offsetHeight;
-  const r = target && target.getBoundingClientRect();
-  if(!r || !r.width){
-    hole.style.display = 'none'; arrow.style.display = 'none';
-    bub.style.left = (vw - bw) / 2 + 'px'; bub.style.top = Math.max(m, (vh - bh) / 2) + 'px';
-    return;
+  bub.style.top = ''; bub.style.left = (vw - bw) / 2 + 'px';   // the top: CSS (below the safe area)
+  const bb = bub.getBoundingClientRect();
+  if(!target){ hole.style.display = 'none'; arrow.style.display = 'none'; return; }
+  const fixedCtl = !!target.closest('.coach-dock, nav');
+  let r = target.getBoundingClientRect();
+  if(!fixedCtl){
+    const want = bb.bottom + gap + pad;   // the control's top, just under the bubble
+    if(Math.abs(r.top - want) > 2){
+      const before = window.scrollY;
+      window.scrollBy(0, r.top - want);
+      if(window.scrollY !== before) r = target.getBoundingClientRect();
+    }
   }
   const top = Math.max(r.top - pad, 0), bottom = Math.min(r.bottom + pad, vh);
   Object.assign(hole.style, { display: '', left: (r.left - pad) + 'px', top: top + 'px', width: (r.width + 2 * pad) + 'px', height: Math.max(bottom - top, 0) + 'px' });
-  let x, y, side;
-  if(vw - r.right - pad - gap - m >= bw && r.left < vw / 3 && r.height < vh / 2){ side = 'right'; x = r.right + pad + gap; y = r.top + r.height / 2 - bh / 2; }
-  else if(vh - bottom - gap - m >= bh){ side = 'below'; y = bottom + gap; }
-  else if(top - gap - m >= bh){ side = 'above'; y = top - gap - bh; }
-  else { side = 'over'; y = vh - bh - m - (isPhoneWidth() ? 84 : 0); }
-  if(side !== 'right') x = r.left + r.width / 2 - bw / 2;
-  x = Math.min(Math.max(x, m), vw - m - bw); y = Math.min(Math.max(y, m), vh - m - bh);
-  bub.style.left = x + 'px'; bub.style.top = y + 'px';
-  bub.setAttribute('data-side', side);
-  arrow.style.display = side === 'over' ? 'none' : '';
-  if(side === 'right'){ arrow.style.left = ''; arrow.style.top = Math.min(Math.max(r.top + r.height / 2 - y, 16), bh - 16) + 'px'; }
-  else { arrow.style.top = ''; arrow.style.left = Math.min(Math.max(r.left + r.width / 2 - x, 20), bw - 20) + 'px'; }
+  // a fixed control under the top-centred bubble (the menu's Chart): move the bubble beside it
+  let x = (vw - bw) / 2;
+  const covers = top < bb.bottom && bottom > bb.top && r.left - pad < x + bw && r.right + pad > x;
+  if(covers){
+    if(vw - (r.right + pad + gap) - m >= bw) x = r.right + pad + gap;
+    else if(r.left - pad - gap - m >= bw) x = r.left - pad - gap - bw;
+  }
+  bub.style.left = x + 'px';
+  const below = top >= bb.bottom && top - bb.bottom < 40 && r.left + r.width / 2 > x + 12 && r.left + r.width / 2 < x + bw - 12;
+  bub.setAttribute('data-side', below ? 'above' : 'none');
+  arrow.style.display = below ? '' : 'none';
+  if(below) arrow.style.left = (r.left + r.width / 2 - x) + 'px';
 }
 window.addEventListener('scroll', () => { if(state.tutorial) placeTutorial(); }, { passive: true });
 window.addEventListener('resize', () => { if(state.tutorial) placeTutorial(); });
+try{ if(window.ResizeObserver) new ResizeObserver(() => { if(state.tutorial) placeTutorial(); }).observe(document.body); }catch(e){}   // images and fonts landing late
 // U9: the ongoing reminder -- separate from the one-time setup landing
 // above, and derived live (never a stored flag) from whether uniform #,
 // throws and pitch mix are ALL set yet. Dismissible per session only

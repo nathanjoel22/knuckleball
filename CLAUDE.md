@@ -203,7 +203,7 @@ Where this and the sections above differ (U14's Live Game question, "Turn on Int
   `setup_dismissed_at` null, no draft, not a linked sign-in). Coach and facility-owner tutorials come later (Joel).
 - **What:** three spotlight bubbles before anything else (`TUT_STEPS`, `renderTutorial`, `placeTutorial`): Set up your
   pitches (Pitch mix, `data-tut="pitches"`), Set up relative accuracy (`data-tut="ra"`), Chart pitches (Chart on the bar
-  or the menu). The page is dimmed and can't be tapped; Back / Next, "Got it" on the last. A parent's player is named
+  or the menu). The bubble sits at the top of the screen with the control scrolled just under it; the page is dimmed and can't be tapped; Back / Next, "Got it" on the last. A parent's player is named
   by first name. Then the setup popup opens as before.
 - **Remembered** on the device (`kb:tut:<uid>:<profile>`); the popup's `setup_dismissed_at` keeps it from coming back on
   any device once dismissed. No server change.

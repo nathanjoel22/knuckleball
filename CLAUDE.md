@@ -197,6 +197,17 @@ Where this and the sections above differ (U14's Live Game question, "Turn on Int
 - Migration `20261201000000_c1c_compile`; rollback in `supabase/rollback/`; test `supabase/tests/c1c_compile.sql`.
   Policies 32 / 12.
 
+## First-time tutorial (T1, Joel, Dec 3 2026)
+
+- **Who:** a new pitcher, or a parent's new player: the profiles the setup popup opened for on its own (not a coach,
+  `setup_dismissed_at` null, no draft, not a linked sign-in). Coach and facility-owner tutorials come later (Joel).
+- **What:** three spotlight bubbles before anything else (`TUT_STEPS`, `renderTutorial`, `placeTutorial`): Set up your
+  pitches (Pitch mix, `data-tut="pitches"`), Set up relative accuracy (`data-tut="ra"`), Chart pitches (Chart on the bar
+  or the menu). The page is dimmed and can't be tapped; Back / Next, "Got it" on the last. A parent's player is named
+  by first name. Then the setup popup opens as before.
+- **Remembered** on the device (`kb:tut:<uid>:<profile>`); the popup's `setup_dismissed_at` keeps it from coming back on
+  any device once dismissed. No server change.
+
 ## Session tags (SR1 Stage A, Joel, Nov 19 2026; `plans/sr1-session-reports.md`, decisions in `plans/sr1a-preconditions.md`)
 
 - **Asked on a bullpen's start screen**, after "Turn on Relative Accuracy?": "What's this pen for?" Command · Velocity ·
